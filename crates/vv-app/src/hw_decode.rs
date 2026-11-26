@@ -12,6 +12,7 @@ pub enum HwDecodeMode {
     Off,
     Nvdec,
     Vulkan,
+    D3d11va,
 }
 
 impl HwDecodeMode {
@@ -20,6 +21,8 @@ impl HwDecodeMode {
     pub fn available() -> &'static [Self] {
         if cfg!(target_os = "macos") {
             &[Self::Auto, Self::Off]
+        } else if cfg!(windows) {
+            &[Self::Auto, Self::Off, Self::D3d11va, Self::Nvdec, Self::Vulkan]
         } else {
             &[Self::Auto, Self::Off, Self::Nvdec, Self::Vulkan]
         }
@@ -31,11 +34,12 @@ impl HwDecodeMode {
             Self::Off => "off",
             Self::Nvdec => "nvdec",
             Self::Vulkan => "vulkan",
+            Self::D3d11va => "d3d11va",
         }
     }
 
     pub fn from_id(id: &str) -> Option<Self> {
-        [Self::Auto, Self::Off, Self::Nvdec, Self::Vulkan]
+        [Self::Auto, Self::Off, Self::Nvdec, Self::Vulkan, Self::D3d11va]
             .into_iter()
             .find(|mode| mode.id() == id)
     }
@@ -88,6 +92,12 @@ pub fn resolve(mode: HwDecodeMode, gpus: &[wgpu::AdapterInfo], macos: bool) -> V
     match mode {
         HwDecodeMode::Off => Vec::new(),
         HwDecodeMode::Nvdec => vec![HwDevice::Cuda],
+        HwDecodeMode::D3d11va => vec![HwDevice::D3d11va],
+        // Vulkan video on Windows drivers is unreliable (AMD runs out of
+        // device memory allocating the pool); D3D11VA is the native path.
+        HwDecodeMode::Auto if cfg!(windows) => std::iter::once(HwDevice::D3d11va)
+            .chain(has_nvidia.then_some(HwDevice::Cuda))
+            .collect(),
         HwDecodeMode::Vulkan => of_type(wgpu::DeviceType::DiscreteGpu)
             .or(real.first())
             .map(vulkan_on)
@@ -165,6 +175,7 @@ pub fn device_label(device: &HwDevice) -> String {
         HwDevice::Cuda => "NVDEC".into(),
         HwDevice::Vulkan(Some(gpu)) => format!("Vulkan, {gpu}"),
         HwDevice::Vulkan(None) => "Vulkan".into(),
+        HwDevice::D3d11va => "D3D11VA".into(),
     }
 }
 
