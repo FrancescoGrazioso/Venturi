@@ -722,7 +722,40 @@ fn a_hw_error_during_a_transit_lands_on_the_wanted_frame() {
     assert_same_frames(&got, &want[68..=80]);
 }
 
+/// Process CPU time (user + system), from `GetProcessTimes`.
+#[cfg(windows)]
+fn cpu_time() -> Option<std::time::Duration> {
+    #[repr(C)]
+    #[derive(Default)]
+    struct FileTime(u32, u32);
+    unsafe extern "system" {
+        fn GetCurrentProcess() -> isize;
+        fn GetProcessTimes(
+            process: isize,
+            creation: *mut FileTime,
+            exit: *mut FileTime,
+            kernel: *mut FileTime,
+            user: *mut FileTime,
+        ) -> i32;
+    }
+    let [mut creation, mut exit, mut kernel, mut user] = Default::default();
+    // SAFETY: four valid out-pointers, the pseudo-handle needs no closing.
+    let ok = unsafe {
+        GetProcessTimes(
+            GetCurrentProcess(),
+            &mut creation,
+            &mut exit,
+            &mut kernel,
+            &mut user,
+        )
+    };
+    let hundred_ns = |t: FileTime| (t.1 as u64) << 32 | t.0 as u64;
+    (ok != 0)
+        .then(|| std::time::Duration::from_nanos((hundred_ns(kernel) + hundred_ns(user)) * 100))
+}
+
 /// Process CPU time (user + system), where `/proc` has it.
+#[cfg(not(windows))]
 fn cpu_time() -> Option<std::time::Duration> {
     let stat = std::fs::read_to_string("/proc/self/stat").ok()?;
     // Fields after the `(comm)`, which may contain spaces: utime and stime
@@ -767,17 +800,28 @@ fn bench_hw_decode() {
         std::path::PathBuf::from,
     );
     const FRAMES: usize = 1200;
-    let backends: [(&str, &[HwDevice]); 4] = [
+    let backends: [(&str, &[HwDevice]); 6] = [
         ("software", &[]),
         ("NVDEC", &[HwDevice::Cuda]),
-        ("Vulkan", &[HwDevice::Vulkan(None)]),
+        ("Vulkan, first GPU", &[HwDevice::Vulkan(None)]),
         ("VideoToolbox", &[HwDevice::VideoToolbox]),
+        ("Vulkan, discrete", &[HwDevice::Vulkan(Some("RX".into()))]),
+        ("D3D11VA", &[HwDevice::D3d11va]),
     ];
-    for (name, devices) in backends {
+    for (i, (name, devices)) in backends.into_iter().enumerate() {
         if devices.iter().any(|d| !crate::hw::available(d)) {
             eprintln!("{name}: no device");
             continue;
         }
+        // A failed HW open marks the path software for good: one copy each.
+        let path = {
+            let copy = dir.join(format!(
+                "bench-{i}.{}",
+                path.extension().unwrap().to_str().unwrap()
+            ));
+            std::fs::copy(&path, &copy).unwrap();
+            copy
+        };
         let start = std::time::Instant::now();
         let mut decoder =
             Decoder::open_with(&path, devices, crate::hw::HwPriority::Normal).unwrap();
