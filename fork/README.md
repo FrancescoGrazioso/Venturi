@@ -1,0 +1,76 @@
+# Venturi for Windows — fork notes
+
+Fork of [VenturiVideo/Venturi](https://github.com/VenturiVideo/Venturi) that
+builds and runs natively on Windows (MSVC), plus Windows-specific
+performance work.
+
+## Rule one: upstream always wins
+
+- `master` is an exact mirror of `upstream/master`. Never commit to it.
+- `windows` holds our changes as commits **on top of** upstream. Syncing
+  replays them onto the latest upstream; in any conflict upstream's side is
+  kept, and a commit of ours that upstream made redundant is dropped.
+- Sync with `powershell -File fork/sync-upstream.ps1`: it updates `master`,
+  rebases `windows` with `-X ours` (during a rebase "ours" is upstream),
+  settles the conflicts `-X` cannot (modify/delete) in upstream's favour,
+  tags a `backup/windows-<date>` of the old branch, runs `cargo check` and
+  force-pushes with lease.
+- If a dropped change was still needed, re-apply it as a new commit
+  adapted to the new upstream code, never by reverting upstream.
+
+To keep syncs painless:
+
+- Prefer new files (`fork/`, `crates/*/src/windows.rs`) over edits to
+  upstream files; when an upstream file must change, keep the edit small
+  and additive (`#[cfg(windows)]` items, new match arms, appended sections).
+- One concern per commit, so a conflict drops only what it touches.
+- Never reformat or reorder upstream code.
+
+## Build
+
+Requirements: Rust (MSVC toolchain), Visual Studio Build Tools 2022, a
+Vulkan driver (any recent AMD/NVIDIA/Intel driver ships one).
+
+```powershell
+powershell -File fork/setup-deps.ps1     # FFmpeg 8.1 dev build into .deps/, LLVM via winget
+powershell -File fork/build-windows.ps1  # release build, FFmpeg DLLs copied next to the exe
+target\release\vv-app.exe
+```
+
+For development, dot-source the environment (`. fork/env.ps1`) and use
+cargo as usual: it sets `FFMPEG_DIR`, `LIBCLANG_PATH` and puts the FFmpeg
+DLLs on `PATH`.
+
+## What the fork changes
+
+| Change | Files | Why |
+|---|---|---|
+| Physical memory via `GlobalMemoryStatusEx` | `vv-app/src/windows.rs`, `hw_decode.rs` | `sysconf` does not exist on Windows: the only compile error upstream has there |
+| D3D11VA hardware decoding, default on Windows | `vv-media/src/hw.rs`, `vv-app/src/hw_decode.rs`, settings UI + locale | Vulkan video fails on AMD's Windows driver (`VK_ERROR_OUT_OF_DEVICE_MEMORY` allocating the pool), so playback fell back to the CPU |
+| Windows CPU time + per-backend clip copies in `bench_hw_decode` | `vv-media/src/tests/decode.rs` | the bench measured no CPU time on Windows, and one failing backend marked the clip software for all the next ones |
+| Build/sync scripts | `fork/` | |
+
+## Measurements
+
+Ryzen 5 9600X (12 threads), Radeon RX 7800 XT, release build,
+`bench_hw_decode` (decode + transfer to system memory, 1200 frames):
+
+| Clip | Decoder | fps | CPU time | open + first frame |
+|---|---|---|---|---|
+| HEVC 2160×3840 60 fps, 60 Mb/s, camera-like noise | software | 164 | 55.9 s | 205 ms |
+| | **D3D11VA** | **171** | **4.3 s** | **33 ms** |
+| H.264 1080×1920 30 fps (phone footage) | software | 674 | 17.9 s | 40 ms |
+| | **D3D11VA** | **615** | **1.1 s** | **31 ms** |
+| any | Vulkan video (AMD driver) | fails, falls back to software | | |
+
+The transfer to system memory is ~3.6 ms of the ~5.9 ms per 4K frame.
+`av_hwframe_map` on D3D11 measured the same as a transfer (it copies
+through a staging texture too). Removing it means handing D3D11 textures
+to wgpu directly (zero-copy): a much larger change, not started.
+
+## Known gaps
+
+- MCP attach mode (`vv-app --mcp` with an open window) uses Unix sockets:
+  not available on Windows. `vv-app mcp` (stdio) builds; untested.
+- VST3 plugin hosting is Linux/macOS only upstream.
+- No installer yet: `target\release\` with the DLLs is the portable build.
