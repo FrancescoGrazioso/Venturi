@@ -240,6 +240,6 @@ pub fn bridge_stdio(_pid: Option<u32>) -> std::io::Result<()> {
     ))
 }
 
-#[cfg(test)]
+#[cfg(all(test, unix))]
 #[path = "tests/socket.rs"]
 mod tests;

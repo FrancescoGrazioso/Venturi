@@ -231,6 +231,12 @@ fn created(mode: HwDecodeMode) -> Vec<HwDevice> {
 
 /// Default budget for the HW surfaces: an eighth of the physical memory,
 /// which on Apple Silicon is also the GPU's.
+#[cfg(windows)]
+pub fn default_budget_bytes() -> usize {
+    crate::windows::physical_memory_bytes().map_or(1_000_000_000, |b| b as usize / 8)
+}
+
+#[cfg(unix)]
 pub fn default_budget_bytes() -> usize {
     // SAFETY: plain queries, -1 on failure.
     let (pages, page_size) = unsafe {

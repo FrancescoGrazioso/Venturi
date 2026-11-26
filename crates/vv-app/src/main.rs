@@ -55,6 +55,8 @@ mod voiceover;
 mod waveform_worker;
 #[cfg(target_os = "linux")]
 mod wayland_dnd;
+#[cfg(windows)]
+mod windows;
 
 use eframe::wgpu;
 use media_pool_ui::*;
