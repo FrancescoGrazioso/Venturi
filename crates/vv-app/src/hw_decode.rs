@@ -22,7 +22,13 @@ impl HwDecodeMode {
         if cfg!(target_os = "macos") {
             &[Self::Auto, Self::Off]
         } else if cfg!(windows) {
-            &[Self::Auto, Self::Off, Self::D3d11va, Self::Nvdec, Self::Vulkan]
+            &[
+                Self::Auto,
+                Self::Off,
+                Self::D3d11va,
+                Self::Nvdec,
+                Self::Vulkan,
+            ]
         } else {
             &[Self::Auto, Self::Off, Self::Nvdec, Self::Vulkan]
         }
@@ -39,9 +45,15 @@ impl HwDecodeMode {
     }
 
     pub fn from_id(id: &str) -> Option<Self> {
-        [Self::Auto, Self::Off, Self::Nvdec, Self::Vulkan, Self::D3d11va]
-            .into_iter()
-            .find(|mode| mode.id() == id)
+        [
+            Self::Auto,
+            Self::Off,
+            Self::Nvdec,
+            Self::Vulkan,
+            Self::D3d11va,
+        ]
+        .into_iter()
+        .find(|mode| mode.id() == id)
     }
 }
 
@@ -93,11 +105,6 @@ pub fn resolve(mode: HwDecodeMode, gpus: &[wgpu::AdapterInfo], macos: bool) -> V
         HwDecodeMode::Off => Vec::new(),
         HwDecodeMode::Nvdec => vec![HwDevice::Cuda],
         HwDecodeMode::D3d11va => vec![HwDevice::D3d11va],
-        // Vulkan video on Windows drivers is unreliable (AMD runs out of
-        // device memory allocating the pool); D3D11VA is the native path.
-        HwDecodeMode::Auto if cfg!(windows) => std::iter::once(HwDevice::D3d11va)
-            .chain(has_nvidia.then_some(HwDevice::Cuda))
-            .collect(),
         HwDecodeMode::Vulkan => of_type(wgpu::DeviceType::DiscreteGpu)
             .or(real.first())
             .map(vulkan_on)
@@ -119,6 +126,24 @@ pub fn resolve(mode: HwDecodeMode, gpus: &[wgpu::AdapterInfo], macos: bool) -> V
     }
 }
 
+/// What `Auto` decodes on under Windows. Vulkan video is unreliable on its
+/// drivers (AMD runs out of device memory allocating the frame pool), while
+/// D3D11VA works with every vendor.
+pub fn windows_auto(gpus: &[wgpu::AdapterInfo]) -> Vec<HwDevice> {
+    let has_nvidia = gpus.iter().any(|gpu| gpu.vendor == NVIDIA_VENDOR_ID);
+    std::iter::once(HwDevice::D3d11va)
+        .chain(has_nvidia.then_some(HwDevice::Cuda))
+        .collect()
+}
+
+/// `resolve` for the platform this build runs on.
+fn resolve_here(mode: HwDecodeMode, gpus: &[wgpu::AdapterInfo]) -> Vec<HwDevice> {
+    if cfg!(windows) && mode == HwDecodeMode::Auto {
+        return windows_auto(gpus);
+    }
+    resolve(mode, gpus, cfg!(target_os = "macos"))
+}
+
 static GPUS: OnceLock<Vec<wgpu::AdapterInfo>> = OnceLock::new();
 
 fn gpus() -> &'static [wgpu::AdapterInfo] {
@@ -135,12 +160,11 @@ fn gpus() -> &'static [wgpu::AdapterInfo] {
 /// setting's first. Starts checking them in the background, so the ones that
 /// do not open turn `known_unavailable` while the window is up.
 pub fn export_choices() -> Vec<HwDevice> {
-    let macos = cfg!(target_os = "macos");
     let has_nvidia = gpus().iter().any(|gpu| gpu.vendor == NVIDIA_VENDOR_ID);
     let mut choices = devices();
     let candidates = [HwDecodeMode::Auto, HwDecodeMode::Vulkan]
         .into_iter()
-        .flat_map(|mode| resolve(mode, gpus(), macos))
+        .flat_map(|mode| resolve_here(mode, gpus()))
         .chain(has_nvidia.then_some(HwDevice::Cuda));
     for device in candidates {
         if !choices.contains(&device) {
@@ -163,7 +187,7 @@ pub fn auto_device() -> Option<Option<HwDevice>> {
     let macos = cfg!(target_os = "macos");
     let gpus = if macos { &[][..] } else { GPUS.get()? };
     Some(
-        resolve(HwDecodeMode::Auto, gpus, macos)
+        resolve_here(HwDecodeMode::Auto, gpus)
             .into_iter()
             .find(|device| !vv_media::hw::known_unavailable(device)),
     )
@@ -222,7 +246,7 @@ pub fn fallback() -> Option<Fallback> {
 }
 
 fn created(mode: HwDecodeMode) -> Vec<HwDevice> {
-    let resolved = resolve(mode, gpus(), cfg!(target_os = "macos"));
+    let resolved = resolve_here(mode, gpus());
     let devices: Vec<HwDevice> = resolved
         .iter()
         .filter(|device| vv_media::hw::available(device))

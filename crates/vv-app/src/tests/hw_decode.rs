@@ -106,3 +106,22 @@ fn device_labels_name_the_backend_and_the_gpu() {
         "Vulkan, Intel(R) UHD Graphics 620"
     );
 }
+
+#[test]
+fn windows_auto_is_d3d11va_on_any_vendor() {
+    let amd = gpu(
+        "AMD Radeon RX 7800 XT",
+        0x1002,
+        wgpu::DeviceType::DiscreteGpu,
+    );
+    assert_eq!(windows_auto(&[amd, intel()]), [HwDevice::D3d11va]);
+    assert_eq!(windows_auto(&[]), [HwDevice::D3d11va]);
+}
+
+#[test]
+fn windows_auto_keeps_nvdec_behind_d3d11va() {
+    assert_eq!(
+        windows_auto(&[intel(), nvidia()]),
+        [HwDevice::D3d11va, HwDevice::Cuda]
+    );
+}
