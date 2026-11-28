@@ -5,7 +5,10 @@
 use schemars::JsonSchema;
 use serde::Deserialize;
 use serde_json::json;
-use vv_core::{CommandLabel, Interpolation, Keyframed, SetClipValue, TransformParam};
+use vv_core::{
+    ClipSource, CommandLabel, Interpolation, Keyframed, Rational, SetClipSpeed, SetClipValue,
+    SpeedFit, TransformParam,
+};
 use vv_session::Session;
 
 use super::{clips_json, ensure_unlocked, fail, one_step};
@@ -88,6 +91,22 @@ pub(crate) fn set_keyframes(session: &mut Session, args: SetKeyframesArgs) -> To
         KeyframeEase::Hold => Interpolation::Hold,
     };
     let end = clip.timeline_start + clip.timeline_len;
+    // A still runs at IMAGE_FPS, so its keyframes would land on every few
+    // timeline frames only. The speed giving one source frame per timeline
+    // frame changes nothing visible on a still: it is set first.
+    let respeed = match clip.source {
+        ClipSource::Media(media) => project
+            .media_pool
+            .get(media)
+            .filter(|item| item.meta.is_image())
+            .map(|item| Rational::conform_rate(project.timelines[timeline].fps, item.meta.fps))
+            .filter(|_| clip.rate() != Rational::one()),
+        _ => None,
+    };
+    let to_source = |frame| match respeed {
+        Some(_) => frame - clip.timeline_start + clip.source_in(),
+        None => clip.source_frame_at(frame),
+    };
     let mut tracks = Vec::new();
     for curve in &args.curves {
         let param = curve.param.transform();
@@ -106,12 +125,43 @@ pub(crate) fn set_keyframes(session: &mut Session, args: SetKeyframesArgs) -> To
                 ));
             }
             // Keyframes live in the clip's source frames, like the UI's.
-            keyed.upsert(clip.source_frame_at(frame), value, interpolation);
+            keyed.upsert(to_source(frame), value, interpolation);
         }
         tracks.push((param, keyed));
     }
+    if respeed.is_some() {
+        // The other parameters' keyframes keep their timeline frames.
+        for &param in TransformParam::ALL.iter() {
+            let old = clip.effects.transform.track(param);
+            if old.is_constant() || tracks.iter().any(|(p, _)| *p == param) {
+                continue;
+            }
+            let mut keyed = Keyframed::constant(old.default);
+            for (source, value, interpolation) in old.keyframes() {
+                keyed.upsert(
+                    to_source(clip.timeline_frame_at(*source)),
+                    *value,
+                    *interpolation,
+                );
+            }
+            tracks.push((param, keyed));
+        }
+    }
+    let pitch_correction = clip.pitch_correction;
     let count: usize = args.curves.iter().map(|c| c.keys.len()).sum();
     one_step(session, timeline, Some(CommandLabel::Transform), |s| {
+        if let Some(speed) = respeed {
+            s.history.do_command(
+                &mut s.project,
+                Box::new(SetClipSpeed::new(
+                    timeline,
+                    vec![(track, id)],
+                    speed,
+                    pitch_correction,
+                    SpeedFit::KeepLength,
+                )),
+            );
+        }
         for (param, keyed) in tracks {
             s.history.do_command(
                 &mut s.project,
