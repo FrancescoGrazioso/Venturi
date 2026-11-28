@@ -5,6 +5,8 @@ mod export;
 mod generator;
 mod import;
 mod resolve;
+#[cfg(windows)]
+mod windows;
 
 pub use export::{export_otio, timeline_to_otio};
 

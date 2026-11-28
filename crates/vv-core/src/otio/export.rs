@@ -278,6 +278,10 @@ fn time_range(start: FrameIdx, duration: FrameIdx, fps: Rational) -> Value {
     })
 }
 
+#[cfg(windows)]
+use super::windows::file_url;
+
+#[cfg(not(windows))]
 fn file_url(path: &Path) -> String {
     let absolute = std::path::absolute(path).unwrap_or_else(|_| path.to_path_buf());
     let mut url = String::from("file://");

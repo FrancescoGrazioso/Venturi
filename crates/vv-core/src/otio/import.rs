@@ -1232,7 +1232,10 @@ fn url_to_path(url: &str, base_dir: &Path) -> Option<PathBuf> {
             bytes.push(byte);
         }
     }
-    Some(PathBuf::from(String::from_utf8(bytes).ok()?))
+    let path = String::from_utf8(bytes).ok()?;
+    #[cfg(windows)]
+    let path = super::windows::native_path(&path);
+    Some(PathBuf::from(path))
 }
 
 #[cfg(test)]
