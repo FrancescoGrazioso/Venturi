@@ -98,7 +98,13 @@ impl SocketServer {
         })
     }
 
-    #[cfg(not(unix))]
+    /// Serves on a named pipe named after this process.
+    #[cfg(windows)]
+    pub fn start(handle: McpHandle) -> std::io::Result<Self> {
+        windows::start(handle)
+    }
+
+    #[cfg(not(any(unix, windows)))]
     pub fn start(_handle: McpHandle) -> std::io::Result<Self> {
         Err(std::io::Error::new(
             std::io::ErrorKind::Unsupported,
@@ -232,7 +238,12 @@ fn pump(from: &mut impl std::io::Read, to: &mut impl std::io::Write) -> std::io:
     }
 }
 
-#[cfg(not(unix))]
+#[cfg(windows)]
+pub fn bridge_stdio(pid: Option<u32>) -> std::io::Result<()> {
+    windows::bridge_stdio(pid)
+}
+
+#[cfg(not(any(unix, windows)))]
 pub fn bridge_stdio(_pid: Option<u32>) -> std::io::Result<()> {
     Err(std::io::Error::new(
         std::io::ErrorKind::Unsupported,
@@ -243,3 +254,7 @@ pub fn bridge_stdio(_pid: Option<u32>) -> std::io::Result<()> {
 #[cfg(all(test, unix))]
 #[path = "tests/socket.rs"]
 mod tests;
+
+#[cfg(windows)]
+#[path = "socket_windows.rs"]
+mod windows;
