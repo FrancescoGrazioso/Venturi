@@ -51,6 +51,7 @@ DLLs on `PATH`.
 | Physical memory via `GlobalMemoryStatusEx` | `vv-app/src/windows.rs`, `hw_decode.rs` | `sysconf` does not exist on Windows: the only compile error upstream has there |
 | Attach-socket tests gated on `unix` | `vv-mcp/src/socket.rs` | they use Unix sockets only; the rest of the suite compiles on Windows |
 | D3D11VA hardware decoding, default on Windows | `vv-media/src/hw.rs`, `vv-app/src/hw_decode.rs`, settings UI + locale | Vulkan video fails on AMD's Windows driver (`VK_ERROR_OUT_OF_DEVICE_MEMORY` allocating the pool), so playback fell back to the CPU |
+| OTIO `file://` URLs for Windows paths | `vv-core/src/otio/windows.rs`, `export.rs`, `import.rs` | exports wrote `file://C%3A%5C...`, which no other tool (Resolve included) reads |
 | Windows CPU time + per-backend clip copies in `bench_hw_decode` | `vv-media/src/tests/decode.rs` | the bench measured no CPU time on Windows, and one failing backend marked the clip software for all the next ones |
 | Build/sync scripts | `fork/` | |
 
