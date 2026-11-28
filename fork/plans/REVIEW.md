@@ -1,6 +1,9 @@
 # REVIEW — comment-driven editing with Claude, inside Venturi
 
-**Status:** P0 done (attach on Windows over a named pipe). P1–P3 to start.
+**Status:** P0, P2 and P3 done (2026-11-28). P1 skipped: the panel was built
+directly; the loop was tested end to end over attach (comments from the
+panel, cuts, replies and annotations from MCP, reload from the file).
+Usage in `fork/README.md`.
 
 ## 1. Where it comes from
 

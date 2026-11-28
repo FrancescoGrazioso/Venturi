@@ -52,6 +52,7 @@ DLLs on `PATH`.
 | Attach-socket tests gated on `unix` | `vv-mcp/src/socket.rs` | they use Unix sockets only; the rest of the suite compiles on Windows |
 | D3D11VA hardware decoding, default on Windows | `vv-media/src/hw.rs`, `vv-app/src/hw_decode.rs`, settings UI + locale | Vulkan video fails on AMD's Windows driver (`VK_ERROR_OUT_OF_DEVICE_MEMORY` allocating the pool), so playback fell back to the CPU |
 | MCP attach on Windows: named pipe `\\.\pipe\venturi-mcp-<pid>` | `vv-mcp/src/socket_windows.rs`, hooks in `socket.rs` | upstream attaches over a Unix socket only. The pipe refuses remote clients and its DACL grants the current user only (the default also lets everyone read) |
+| Review: comments for the agent, its replies and annotations | `crates/vv-review/` (new), `vv-mcp/src/review_tools.rs`, `vv-app/src/review_panel.rs`, `locales/review.yml`; hooks: workspace members, `ToolCall` variants, `server.rs`/`dispatch.rs` arms, one call each in `main.rs` (toolbar, window) and `timeline_ui.rs` (pins), the tool count in `tests/server.rs` | the video-review loop inside the editor; see `fork/plans/REVIEW.md` |
 | OTIO `file://` URLs for Windows paths | `vv-core/src/otio/windows.rs`, `export.rs`, `import.rs` | exports wrote `file://C%3A%5C...`, which no other tool (Resolve included) reads |
 | Windows CPU time + per-backend clip copies in `bench_hw_decode` | `vv-media/src/tests/decode.rs` | the bench measured no CPU time on Windows, and one failing backend marked the clip software for all the next ones |
 | Build/sync scripts | `fork/` | |
@@ -90,3 +91,23 @@ to wgpu directly (zero-copy): a much larger change, not started.
 
 With several windows open, add `--pid <process id>`. Everything else
 works as in upstream's `docs/MCP.md`.
+
+## Reviewing an edit with Claude
+
+The **Review** toggle in the toolbar opens the panel.
+
+- **Comment**: stop where you want and press `C` (or pick *selected clips*
+  or *whole timeline*), choose a kind (to change, to remove, I like it,
+  idea, question), write, Ctrl+Enter. Pins in the marker lane show where
+  the comments are; a click opens one.
+- **Hand over**: tell Claude "ho finito la review". Attached to the
+  window, it reads the comments (`get_review`), edits, and answers each
+  one (`reply_comment`), marking it addressed. Its answers appear under
+  your comments; answering back reopens one.
+- **Moments**: Claude annotates what it did and why (`annotate`); the tab
+  lists them in timeline order and highlights the ones under the playhead.
+- Comments follow the material they were made on through cuts and
+  ripples; a comment whose material was cut out says so.
+- Saved in `<project>.vvproj.review.json`, next to the project, on every
+  change (a project without a file keeps them until its first save).
+  Not part of the project or of undo.

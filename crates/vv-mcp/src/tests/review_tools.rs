@@ -68,6 +68,7 @@ fn the_agent_reads_comments_where_they_are_now_and_answers_them() {
     assert_eq!(c["kind"], "remove");
     assert_eq!(c["position"]["start"], 10);
     assert_eq!(c["under"][0]["clip_id"], second);
+    assert_eq!(c["under"][0]["track"], "V1");
     assert_eq!(c["thread"][0]["author"], "user");
 
     ok(

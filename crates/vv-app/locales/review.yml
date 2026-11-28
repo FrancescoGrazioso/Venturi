@@ -1,0 +1,165 @@
+_version: 2
+
+review.toolbar:
+  en: "Review"
+  it: "Review"
+
+review.title:
+  en: "Review"
+  it: "Review"
+
+review.no_timeline:
+  en: "Open a timeline to comment on it."
+  it: "Apri una timeline per commentarla."
+
+review.on:
+  en: "Comment on"
+  it: "Commenta"
+
+review.target_frame:
+  en: "This frame · %{time}"
+  it: "Questo istante · %{time}"
+
+review.target_clips:
+  en: "Selected clips (%{count})"
+  it: "Clip selezionate (%{count})"
+
+review.target_timeline:
+  en: "Whole timeline"
+  it: "Tutta la timeline"
+
+review.kind_change:
+  en: "To change"
+  it: "Da cambiare"
+
+review.kind_remove:
+  en: "To remove"
+  it: "Da togliere"
+
+review.kind_like:
+  en: "I like it"
+  it: "Mi piace"
+
+review.kind_idea:
+  en: "Idea"
+  it: "Idea"
+
+review.kind_question:
+  en: "Question"
+  it: "Domanda"
+
+review.text_hint:
+  en: "What would you change, what do you like, an idea…"
+  it: "Cosa cambieresti, cosa ti piace, un'idea…"
+
+review.save:
+  en: "Save comment"
+  it: "Salva commento"
+
+review.save_edit:
+  en: "Save changes"
+  it: "Salva modifica"
+
+review.cancel_edit:
+  en: "Cancel"
+  it: "Annulla"
+
+review.save_hint:
+  en: "Ctrl+Enter to save · C comments at the playhead"
+  it: "Ctrl+Invio per salvare · C commenta alla testina"
+
+review.tab_comments:
+  en: "Comments (%{count})"
+  it: "Commenti (%{count})"
+
+review.tab_moments:
+  en: "Moments (%{count})"
+  it: "Momenti (%{count})"
+
+review.show_done:
+  en: "Show addressed"
+  it: "Mostra sistemati"
+
+review.no_comments:
+  en: "No comments yet. Stop where you want, press C, write and save."
+  it: "Ancora nessun commento. Fermati dove vuoi, premi C, scrivi e salva."
+
+review.no_moments:
+  en: "No moments yet: Claude annotates what it did and why as it edits."
+  it: "Ancora nessun momento: Claude annota cosa ha fatto e perché mentre monta."
+
+review.whole_timeline:
+  en: "Whole timeline"
+  it: "Tutta la timeline"
+
+review.gone:
+  en: "cut out"
+  it: "tagliato via"
+
+review.gone_hint:
+  en: "The material this was about is no longer on the timeline."
+  it: "Il materiale a cui si riferiva non è più sulla timeline."
+
+review.open:
+  en: "Open"
+  it: "Aperto"
+
+review.done:
+  en: "Addressed ✔"
+  it: "Sistemato ✔"
+
+review.you:
+  en: "You"
+  it: "Tu"
+
+review.agent:
+  en: "Claude"
+  it: "Claude"
+
+review.reply:
+  en: "Reply"
+  it: "Rispondi"
+
+review.send_reply:
+  en: "Send"
+  it: "Invia"
+
+review.edit:
+  en: "Edit"
+  it: "Modifica"
+
+review.mark_done:
+  en: "Mark addressed"
+  it: "Segna sistemato"
+
+review.reopen:
+  en: "Reopen"
+  it: "Riapri"
+
+review.delete:
+  en: "Delete"
+  it: "Elimina"
+
+review.delete_confirm:
+  en: "Sure? Click again"
+  it: "Sicuro? Clicca ancora"
+
+review.why:
+  en: "Why:"
+  it: "Perché:"
+
+review.counts:
+  en: "%{open} open of %{total}"
+  it: "%{open} aperti su %{total}"
+
+review.handover:
+  en: "When you are done, write to Claude: «I finished the review»."
+  it: "Quando hai finito, scrivi a Claude: «ho finito la review»."
+
+review.unsaved_project:
+  en: "The project has no file yet: comments are saved next to it once you save it."
+  it: "Il progetto non ha ancora un file: i commenti si salvano accanto al progetto appena lo salvi."
+
+review.file_error:
+  en: "Cannot save the review: %{error}"
+  it: "Non riesco a salvare la review: %{error}"

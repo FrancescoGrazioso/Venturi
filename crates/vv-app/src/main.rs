@@ -38,6 +38,7 @@ mod project_io;
 mod properties_panel;
 mod proxy_worker;
 mod render_ahead;
+mod review_panel;
 mod settings;
 mod settings_dialog;
 mod silence_dialog;
@@ -4337,6 +4338,7 @@ impl VenturiApp {
                     ToolbarIcon::Color,
                     &t!("toolbar.color"),
                 );
+                review_panel::toolbar_toggle(ui);
                 if let Some(err) = &self.project_error {
                     ui.separator();
                     ui.colored_label(theme::ERROR, err);
@@ -4782,6 +4784,18 @@ impl VenturiApp {
             // take it away on the next frame.
             self.active_clip = None;
             self.browsing = Some(browsed);
+        }
+        if let Some(frame) = review_panel::show(
+            ui.ctx(),
+            review_panel::Editor {
+                project: &self.session.project,
+                project_path: self.session.path(),
+                timeline: self.timeline_id,
+                playhead: self.timeline_state.playhead,
+                selected: &self.timeline_state.selected,
+            },
+        ) {
+            pending_playhead = Some(frame);
         }
         if let Some(frame) = pending_playhead {
             self.timeline_state.playhead = frame.max(0);

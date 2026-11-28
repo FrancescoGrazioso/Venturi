@@ -220,6 +220,14 @@ pub fn open(project: Option<&Path>) -> ReviewGuard {
     ReviewGuard(guard)
 }
 
+/// The review of the project `open` last followed, without following
+/// another: for views that do not know the project's file.
+pub fn current() -> ReviewGuard {
+    let mut guard = STORE.lock().unwrap_or_else(|e| e.into_inner());
+    guard.get_or_insert_with(Store::default);
+    ReviewGuard(guard)
+}
+
 pub struct ReviewGuard(MutexGuard<'static, Option<Store>>);
 
 impl ReviewGuard {

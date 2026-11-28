@@ -4687,6 +4687,7 @@ dependencies = [
  "vv-media",
  "vv-plugin",
  "vv-render",
+ "vv-review",
  "vv-session",
  "wayland-backend",
  "windows-sys 0.61.2",

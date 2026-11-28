@@ -156,11 +156,16 @@ fn anchor_json(anchor: &Anchor) -> Value {
     }
 }
 
-/// The clips at `frame`, top track first: what the user was looking at.
+/// The clips at `frame`, video from the top track down, then audio: what
+/// the user was looking at and hearing.
 fn under_json(project: &Project, timeline: TimelineId, frame: FrameIdx) -> Value {
     let tl = &project.timelines[timeline];
-    let under: Vec<Value> = (0..tl.tracks.len())
+    let is_video = |track: &usize| tl.tracks[*track].kind == vv_core::TrackKind::Video;
+    let order = (0..tl.tracks.len())
         .rev()
+        .filter(is_video)
+        .chain((0..tl.tracks.len()).filter(|t| !is_video(t)));
+    let under: Vec<Value> = order
         .flat_map(|track| {
             tl.tracks[track]
                 .clips

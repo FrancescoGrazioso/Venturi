@@ -2269,6 +2269,17 @@ pub fn show_timeline(
                     snapping_enabled,
                     &mut pending,
                 );
+                if let Some(frame) = crate::review_panel::draw_pins(
+                    ui,
+                    &painter,
+                    markers::lane_rect(origin, content_width),
+                    origin.x,
+                    px_per_frame,
+                    project,
+                    timeline_id,
+                ) {
+                    state.playhead = frame;
+                }
 
                 // Track backgrounds and, above them, an interactable area for clicks and
                 // a rubber band from the empty space. The clips are interacted with afterwards and win the hit-test.

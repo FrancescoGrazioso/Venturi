@@ -22,6 +22,7 @@ vv-audio = { path = "../vv-audio" }
 vv-core = { path = "../vv-core" }
 vv-media = { path = "../vv-media" }
 vv-render = { path = "../vv-render" }
+vv-review = { path = "../vv-review" }
 vv-mcp = { path = "../vv-mcp" }
 vv-plugin = { path = "../vv-plugin" }
 vv-session = { path = "../vv-session" }
