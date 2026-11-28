@@ -232,6 +232,42 @@ impl VenturiServer {
         self.call(ToolCall::AddMarker(args)).await
     }
 
+    #[tool(
+        description = "The user's review: comments they left on the timeline in Venturi's Review panel (kind: change, remove, like, idea, question; status open or done), each with where it is now (comments follow the material they were made on through your edits; `gone` once that material is cut), the clips under it and its thread of replies; and your annotations. When the user says the review is done: read the open comments, edit, then answer each with reply_comment."
+    )]
+    async fn get_review(&self, Parameters(args): Parameters<GetReviewArgs>) -> ToolReturn {
+        self.call(ToolCall::GetReview(args)).await
+    }
+
+    #[tool(
+        description = "Answers a review comment under it in the user's Review panel, and/or sets its status: `done` once addressed. The user can reply back, which reopens it."
+    )]
+    async fn reply_comment(&self, Parameters(args): Parameters<ReplyCommentArgs>) -> ToolReturn {
+        self.call(ToolCall::ReplyComment(args)).await
+    }
+
+    #[tool(
+        description = "Leaves a comment of yours in the review (default kind `question`), at a frame, on clips, or on the whole timeline: e.g. to ask the user to choose between two takes."
+    )]
+    async fn add_comment(&self, Parameters(args): Parameters<AddCommentArgs>) -> ToolReturn {
+        self.call(ToolCall::AddComment(args)).await
+    }
+
+    #[tool(
+        description = "Annotates a moment of the timeline for the user's review: a title, what is seen or heard, and why you did it so. On clips (it follows them through edits), a fixed range, or the whole timeline. The Review panel lists annotations in timeline order and highlights the ones under the playhead."
+    )]
+    async fn annotate(&self, Parameters(args): Parameters<AnnotateArgs>) -> ToolReturn {
+        self.call(ToolCall::Annotate(args)).await
+    }
+
+    #[tool(description = "Deletes annotations, e.g. before annotating a timeline you re-edited.")]
+    async fn delete_annotations(
+        &self,
+        Parameters(args): Parameters<DeleteAnnotationsArgs>,
+    ) -> ToolReturn {
+        self.call(ToolCall::DeleteAnnotations(args)).await
+    }
+
     #[tool(description = "The markers of a timeline: id, start frame, duration, note, color.")]
     async fn get_markers(&self, Parameters(args): Parameters<TimelineArgs>) -> ToolReturn {
         self.call(ToolCall::GetMarkers(args)).await

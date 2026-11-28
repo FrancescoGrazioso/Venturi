@@ -8,6 +8,7 @@ mod host;
 mod ids;
 mod json;
 mod media_tools;
+mod review_tools;
 mod server;
 mod socket;
 mod stdout_guard;

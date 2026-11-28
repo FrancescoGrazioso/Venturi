@@ -7,7 +7,7 @@ use vv_session::{JobId, OtioMerged, Session, SessionEvent};
 use crate::ids::{self, key_to_string};
 use crate::json::*;
 use crate::tools::*;
-use crate::{edit_tools, media_tools};
+use crate::{edit_tools, media_tools, review_tools};
 
 pub enum Dispatch {
     Handled(ToolResult),
@@ -166,6 +166,11 @@ fn run(session: &mut Session, call: ToolCall) -> ToolResult {
         ToolCall::EditMarker(args) => edit_tools::edit_marker(session, args),
         ToolCall::DeleteMarker(args) => edit_tools::delete_marker(session, args),
         ToolCall::GetMarkers(args) => edit_tools::get_markers(session, args),
+        ToolCall::GetReview(args) => review_tools::get_review(session, args),
+        ToolCall::ReplyComment(args) => review_tools::reply_comment(session, args),
+        ToolCall::AddComment(args) => review_tools::add_comment(session, args),
+        ToolCall::Annotate(args) => review_tools::annotate(session, args),
+        ToolCall::DeleteAnnotations(args) => review_tools::delete_annotations(session, args),
         ToolCall::SetClipColor(args) => edit_tools::set_clip_color(session, args),
         ToolCall::SetClipMasks(args) => edit_tools::set_clip_masks(session, args),
         ToolCall::SetTransition(args) => edit_tools::set_transition(session, args),

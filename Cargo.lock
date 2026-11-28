@@ -4729,6 +4729,7 @@ dependencies = [
  "vv-media",
  "vv-plugin",
  "vv-render",
+ "vv-review",
  "vv-session",
  "windows-sys 0.61.2",
 ]
@@ -4777,6 +4778,15 @@ dependencies = [
  "serde",
  "vv-core",
  "wgpu",
+]
+
+[[package]]
+name = "vv-review"
+version = "0.8.4"
+dependencies = [
+ "serde",
+ "serde_json",
+ "vv-core",
 ]
 
 [[package]]

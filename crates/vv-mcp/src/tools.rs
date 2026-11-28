@@ -4,6 +4,11 @@
 use schemars::JsonSchema;
 use serde::Deserialize;
 
+pub use crate::review_tools::{
+    AddCommentArgs, AnnotateArgs, DeleteAnnotationsArgs, GetReviewArgs, KindArg, ReplyCommentArgs,
+    StatusArg, StatusFilter,
+};
+
 #[derive(Debug, Clone, PartialEq)]
 pub enum ToolCall {
     GetProject,
@@ -46,6 +51,11 @@ pub enum ToolCall {
     GetState,
     ScreenshotUi,
     SetActiveTimeline(TimelineArgs),
+    GetReview(GetReviewArgs),
+    ReplyComment(ReplyCommentArgs),
+    AddComment(AddCommentArgs),
+    Annotate(AnnotateArgs),
+    DeleteAnnotations(DeleteAnnotationsArgs),
 }
 
 impl ToolCall {
@@ -91,6 +101,11 @@ impl ToolCall {
             ToolCall::GetState => "get_state",
             ToolCall::ScreenshotUi => "screenshot_ui",
             ToolCall::SetActiveTimeline(_) => "set_active_timeline",
+            ToolCall::GetReview(_) => "get_review",
+            ToolCall::ReplyComment(_) => "reply_comment",
+            ToolCall::AddComment(_) => "add_comment",
+            ToolCall::Annotate(_) => "annotate",
+            ToolCall::DeleteAnnotations(_) => "delete_annotations",
         }
     }
 
@@ -109,6 +124,7 @@ impl ToolCall {
                 | ToolCall::CancelExport(_)
                 | ToolCall::GetState
                 | ToolCall::ScreenshotUi
+                | ToolCall::GetReview(_)
         )
     }
 }
