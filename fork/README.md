@@ -51,6 +51,7 @@ DLLs on `PATH`.
 | Physical memory via `GlobalMemoryStatusEx` | `vv-app/src/windows.rs`, `hw_decode.rs` | `sysconf` does not exist on Windows: the only compile error upstream has there |
 | Attach-socket tests gated on `unix` | `vv-mcp/src/socket.rs` | they use Unix sockets only; the rest of the suite compiles on Windows |
 | D3D11VA hardware decoding, default on Windows | `vv-media/src/hw.rs`, `vv-app/src/hw_decode.rs`, settings UI + locale | Vulkan video fails on AMD's Windows driver (`VK_ERROR_OUT_OF_DEVICE_MEMORY` allocating the pool), so playback fell back to the CPU |
+| MCP attach on Windows: named pipe `\\.\pipe\venturi-mcp-<pid>` | `vv-mcp/src/socket_windows.rs`, hooks in `socket.rs` | upstream attaches over a Unix socket only. The pipe refuses remote clients and its DACL grants the current user only (the default also lets everyone read) |
 | OTIO `file://` URLs for Windows paths | `vv-core/src/otio/windows.rs`, `export.rs`, `import.rs` | exports wrote `file://C%3A%5C...`, which no other tool (Resolve included) reads |
 | Windows CPU time + per-backend clip copies in `bench_hw_decode` | `vv-media/src/tests/decode.rs` | the bench measured no CPU time on Windows, and one failing backend marked the clip software for all the next ones |
 | Build/sync scripts | `fork/` | |
@@ -75,7 +76,17 @@ to wgpu directly (zero-copy): a much larger change, not started.
 
 ## Known gaps
 
-- MCP attach mode (`vv-app --mcp` with an open window) uses Unix sockets:
-  not available on Windows. `vv-app mcp` (stdio) builds; untested.
 - VST3 plugin hosting is Linux/macOS only upstream.
 - No installer yet: `target\release\` with the DLLs is the portable build.
+
+## Letting Claude work in the open window (MCP attach)
+
+1. In Venturi, turn on **Settings > Integrations** (or start it with `--mcp`).
+2. Register the bridge once, with the path of the exe you run:
+
+   ```powershell
+   claude mcp add venturi -- C:\path\to\target\release\vv-app.exe mcp --attach
+   ```
+
+With several windows open, add `--pid <process id>`. Everything else
+works as in upstream's `docs/MCP.md`.
