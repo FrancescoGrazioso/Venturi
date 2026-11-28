@@ -1092,3 +1092,6 @@ pub(crate) fn delete_marker(session: &mut Session, args: MarkerArgs) -> ToolResu
 #[cfg(test)]
 #[path = "tests/edit_tools.rs"]
 mod tests;
+
+#[path = "keyframe_tools.rs"]
+pub(crate) mod keyframes;

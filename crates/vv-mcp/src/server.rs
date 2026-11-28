@@ -260,6 +260,13 @@ impl VenturiServer {
         self.call(ToolCall::Annotate(args)).await
     }
 
+    #[tool(
+        description = "Animates a clip's transform with keyframes at timeline frames: position, scale, rotation, opacity, anchor, each curve replacing that parameter's keyframes. One undo step. E.g. to make an overlay follow a face tracked frame by frame."
+    )]
+    async fn set_keyframes(&self, Parameters(args): Parameters<SetKeyframesArgs>) -> ToolReturn {
+        self.call(ToolCall::SetKeyframes(args)).await
+    }
+
     #[tool(description = "Deletes annotations, e.g. before annotating a timeline you re-edited.")]
     async fn delete_annotations(
         &self,

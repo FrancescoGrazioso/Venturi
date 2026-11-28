@@ -171,6 +171,7 @@ fn run(session: &mut Session, call: ToolCall) -> ToolResult {
         ToolCall::AddComment(args) => review_tools::add_comment(session, args),
         ToolCall::Annotate(args) => review_tools::annotate(session, args),
         ToolCall::DeleteAnnotations(args) => review_tools::delete_annotations(session, args),
+        ToolCall::SetKeyframes(args) => edit_tools::keyframes::set_keyframes(session, args),
         ToolCall::SetClipColor(args) => edit_tools::set_clip_color(session, args),
         ToolCall::SetClipMasks(args) => edit_tools::set_clip_masks(session, args),
         ToolCall::SetTransition(args) => edit_tools::set_transition(session, args),
