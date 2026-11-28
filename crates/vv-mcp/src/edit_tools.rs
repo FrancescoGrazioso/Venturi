@@ -1095,3 +1095,6 @@ mod tests;
 
 #[path = "keyframe_tools.rs"]
 pub(crate) mod keyframes;
+
+#[path = "speed_tools.rs"]
+pub(crate) mod speed;

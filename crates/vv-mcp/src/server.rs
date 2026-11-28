@@ -267,6 +267,13 @@ impl VenturiServer {
         self.call(ToolCall::SetKeyframes(args)).await
     }
 
+    #[tool(
+        description = "Constant speed of media clips (100 = normal, 150 = 50% faster), one undo step. With `ripple` (default) the length follows and what comes after moves with it on every unlocked track; `keep_length` shows more or less of the source. A linked group goes whole: unlink_clips first to speed up the video and not its audio."
+    )]
+    async fn set_clip_speed(&self, Parameters(args): Parameters<SetClipSpeedArgs>) -> ToolReturn {
+        self.call(ToolCall::SetClipSpeed(args)).await
+    }
+
     #[tool(description = "Deletes annotations, e.g. before annotating a timeline you re-edited.")]
     async fn delete_annotations(
         &self,

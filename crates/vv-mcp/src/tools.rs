@@ -7,6 +7,7 @@ use serde::Deserialize;
 pub use crate::edit_tools::keyframes::{
     KeyframeCurve, KeyframeEase, KeyframeParam, SetKeyframesArgs,
 };
+pub use crate::edit_tools::speed::{SetClipSpeedArgs, SpeedFitArg};
 pub use crate::review_tools::{
     AddCommentArgs, AnnotateArgs, DeleteAnnotationsArgs, GetReviewArgs, KindArg, ReplyCommentArgs,
     StatusArg, StatusFilter,
@@ -60,6 +61,7 @@ pub enum ToolCall {
     Annotate(AnnotateArgs),
     DeleteAnnotations(DeleteAnnotationsArgs),
     SetKeyframes(SetKeyframesArgs),
+    SetClipSpeed(SetClipSpeedArgs),
 }
 
 impl ToolCall {
@@ -111,6 +113,7 @@ impl ToolCall {
             ToolCall::Annotate(_) => "annotate",
             ToolCall::DeleteAnnotations(_) => "delete_annotations",
             ToolCall::SetKeyframes(_) => "set_keyframes",
+            ToolCall::SetClipSpeed(_) => "set_clip_speed",
         }
     }
 
