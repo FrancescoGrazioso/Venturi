@@ -160,3 +160,35 @@ fn keyframes_on_a_still_land_on_every_timeline_frame() {
     assert_eq!(at(39).rotation, 0.0);
     assert_eq!(at(40).rotation, 9.0, "earlier keyframes keep their frame");
 }
+
+#[test]
+fn exposure_keys_go_to_an_exposure_filter_added_once() {
+    let mut session = Session::default();
+    let (timeline, clip) = setup(&mut session);
+    for _ in 0..2 {
+        ok(
+            &mut session,
+            ToolCall::SetKeyframes(SetKeyframesArgs {
+                timeline_id: timeline.clone(),
+                if_revision: None,
+                clip_id: clip.clone(),
+                curves: vec![keys(KeyframeParam::Exposure, vec![(10, 0.0), (20, -4.0)])],
+                ease: None,
+            }),
+        );
+    }
+    let tl = ids::timeline_id(&session.project, &timeline).unwrap();
+    let c = session.project.timelines[tl]
+        .tracks
+        .iter()
+        .find_map(|t| t.clip(ClipId(clip.parse().unwrap())))
+        .unwrap();
+    let exposure: Vec<_> = c
+        .effects
+        .filters
+        .iter()
+        .filter(|f| f.kind == vv_core::FilterKind::Exposure)
+        .collect();
+    assert_eq!(exposure.len(), 1);
+    assert_eq!(exposure[0].amount.value_at(c.source_frame_at(15)), -2.0);
+}

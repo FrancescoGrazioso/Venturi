@@ -1,13 +1,13 @@
-//! `set_keyframes` (this fork): animates a clip's transform, e.g. to make an
-//! overlay follow something tracked frame by frame. A child of `edit_tools`
+//! `set_keyframes` (this fork): animates a clip's transform and exposure,
+//! e.g. to make an overlay follow something tracked frame by frame. A child of `edit_tools`
 //! for its validation and undo helpers.
 
 use schemars::JsonSchema;
 use serde::Deserialize;
 use serde_json::json;
 use vv_core::{
-    ClipSource, CommandLabel, Interpolation, Keyframed, Rational, SetClipSpeed, SetClipValue,
-    SpeedFit, TransformParam,
+    ClipFilter, ClipSource, CommandLabel, FilterKind, Interpolation, Keyframed, Rational,
+    SetClipSpeed, SetClipValue, SpeedFit, TransformParam,
 };
 use vv_session::Session;
 
@@ -26,11 +26,13 @@ pub enum KeyframeParam {
     Opacity,
     AnchorX,
     AnchorY,
+    /// The clip's Exposure filter, added if missing.
+    Exposure,
 }
 
 impl KeyframeParam {
-    fn transform(self) -> TransformParam {
-        match self {
+    fn transform(self) -> Option<TransformParam> {
+        Some(match self {
             KeyframeParam::PositionX => TransformParam::PositionX,
             KeyframeParam::PositionY => TransformParam::PositionY,
             KeyframeParam::ScaleX => TransformParam::ZoomX,
@@ -39,7 +41,8 @@ impl KeyframeParam {
             KeyframeParam::Opacity => TransformParam::Opacity,
             KeyframeParam::AnchorX => TransformParam::AnchorX,
             KeyframeParam::AnchorY => TransformParam::AnchorY,
-        }
+            KeyframeParam::Exposure => return None,
+        })
     }
 }
 
@@ -57,7 +60,9 @@ pub struct KeyframeCurve {
     /// `[timeline frame, value]` pairs, frames inside the clip. Units as in
     /// set_clip_properties: position and anchor in timeline pixels from the
     /// center (Y up), scale 1 = original, rotation in degrees clockwise,
-    /// opacity 0-100. Empty: removes the keyframes, the static value stays.
+    /// opacity 0-100, exposure in stops (applied in linear light: a factor
+    /// `k` on the displayed values is `2.2 * log2(k)` stops). Empty: removes
+    /// the keyframes, the static value stays.
     pub keys: Vec<(i64, f32)>,
 }
 
@@ -107,10 +112,19 @@ pub(crate) fn set_keyframes(session: &mut Session, args: SetKeyframesArgs) -> To
         Some(_) => frame - clip.timeline_start + clip.source_in(),
         None => clip.source_frame_at(frame),
     };
+    let exposure_filter = clip
+        .effects
+        .filters
+        .iter()
+        .position(|f| f.kind == FilterKind::Exposure);
     let mut tracks = Vec::new();
+    let mut exposure = None;
     for curve in &args.curves {
-        let param = curve.param.transform();
-        let mut keyed = Keyframed::constant(clip.effects.transform.track(param).default);
+        let default = match curve.param.transform() {
+            Some(param) => clip.effects.transform.track(param).default,
+            None => exposure_filter.map_or(0.0, |i| clip.effects.filters[i].amount.default),
+        };
+        let mut keyed = Keyframed::constant(default);
         for &(frame, value) in &curve.keys {
             if !(clip.timeline_start..end).contains(&frame) {
                 return fail(format!(
@@ -127,8 +141,22 @@ pub(crate) fn set_keyframes(session: &mut Session, args: SetKeyframesArgs) -> To
             // Keyframes live in the clip's source frames, like the UI's.
             keyed.upsert(to_source(frame), value, interpolation);
         }
-        tracks.push((param, keyed));
+        match curve.param.transform() {
+            Some(param) => tracks.push((param, keyed)),
+            None => exposure = Some(keyed),
+        }
     }
+    let remap = |old: &Keyframed<f32>| {
+        let mut keyed = Keyframed::constant(old.default);
+        for (source, value, interpolation) in old.keyframes() {
+            keyed.upsert(
+                to_source(clip.timeline_frame_at(*source)),
+                *value,
+                *interpolation,
+            );
+        }
+        keyed
+    };
     if respeed.is_some() {
         // The other parameters' keyframes keep their timeline frames.
         for &param in TransformParam::ALL.iter() {
@@ -136,17 +164,25 @@ pub(crate) fn set_keyframes(session: &mut Session, args: SetKeyframesArgs) -> To
             if old.is_constant() || tracks.iter().any(|(p, _)| *p == param) {
                 continue;
             }
-            let mut keyed = Keyframed::constant(old.default);
-            for (source, value, interpolation) in old.keyframes() {
-                keyed.upsert(
-                    to_source(clip.timeline_frame_at(*source)),
-                    *value,
-                    *interpolation,
-                );
-            }
-            tracks.push((param, keyed));
+            tracks.push((param, remap(old)));
         }
     }
+    let filters = (exposure.is_some() || respeed.is_some()).then(|| {
+        let mut filters = clip.effects.filters.clone();
+        if respeed.is_some() {
+            for filter in &mut filters {
+                filter.amount = remap(&filter.amount);
+            }
+        }
+        if let Some(keyed) = exposure {
+            let i = exposure_filter.unwrap_or_else(|| {
+                filters.push(ClipFilter::new(FilterKind::Exposure));
+                filters.len() - 1
+            });
+            filters[i].amount = keyed;
+        }
+        filters
+    });
     let pitch_correction = clip.pitch_correction;
     let count: usize = args.curves.iter().map(|c| c.keys.len()).sum();
     one_step(session, timeline, Some(CommandLabel::Transform), |s| {
@@ -172,6 +208,19 @@ pub(crate) fn set_keyframes(session: &mut Session, args: SetKeyframesArgs) -> To
                     CommandLabel::Transform,
                     keyed,
                     move |c| c.effects.transform.track_mut(param),
+                )),
+            );
+        }
+        if let Some(filters) = filters {
+            s.history.do_command(
+                &mut s.project,
+                Box::new(SetClipValue::new(
+                    timeline,
+                    track,
+                    id,
+                    CommandLabel::Transform,
+                    filters,
+                    |c| &mut c.effects.filters,
                 )),
             );
         }
